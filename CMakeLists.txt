@@ -37,7 +37,7 @@ set(
 set_property(CACHE CRYPTO_BACKEND PROPERTY STRINGS "OpenSSL" "WinCNG")
 
 set(
-  OPENSSL_COMMIT_HASH "2f4e3a5fec05394068cfa7379890ab552483a8a6"
+  OPENSSL_COMMIT_HASH "e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39"
   CACHE STRING "Commit hash of the openssl repository. Also accepts branch names and tags. The use of commit hashes is strongly recommended to avoid pulling malicious code. Only used when CRYPTO_BACKEND is OpenSSL."
 )
 

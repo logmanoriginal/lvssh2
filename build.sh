@@ -44,7 +44,7 @@ for arch in "${build_archs[@]}"; do
     cmake_cmd+=" -DCRYPTO_BACKEND=$crypto_backend"
 
     if [[ "$crypto_backend" == "OpenSSL" ]]; then
-        cmake_cmd+=" -DOPENSSL_COMMIT_HASH=2f4e3a5fec05394068cfa7379890ab552483a8a6"
+        cmake_cmd+=" -DOPENSSL_COMMIT_HASH=e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39"
     fi
 
     eval $cmake_cmd
