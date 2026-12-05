@@ -13,14 +13,6 @@ pr:
     - '*.md'
     - '*.txt'
 
-pool:
-  name: Default
-  demands:
-    - LabVIEW_32
-    - LabVIEW_32_PORT
-    - LabVIEW_64
-    - LabVIEW_64_PORT
-
 variables:
   libssh2.version: '1.11.1'
   libssh2.commit: 'a312b43325e3383c865a87bb1d26cb52e3292641'
@@ -28,9 +20,78 @@ variables:
   openssl.commit: 'e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39'
   DLL_CACHE_FOLDER: '$(System.DefaultWorkingDirectory)/Cache'
 
-jobs:
+stages:
+- stage: Build
+  displayName: 'Dependencies'
+  jobs:
+  - job: Build
+    displayName: 'libssh2 and OpenSSL'
+    timeoutInMinutes: 180 # Increase timeout to accomodate long build times for OpenSSL
+    pool:
+      vmImage: 'windows-2025-vs2026'
+    strategy:
+      matrix:
+        x86:
+          architecture: 'Win32'
+          vcArch: 'x86'
+          libssh2Dll: 'libssh2.dll'
+          cryptoDll: 'libcrypto-4.dll'
+          artifactArch: 'x86'
+        x64:
+          architecture: 'x64'
+          vcArch: 'x64'
+          libssh2Dll: 'libssh2_64.dll'
+          cryptoDll: 'libcrypto-4-x64.dll'
+          artifactArch: 'x64'
+    steps:
+    - task: CmdLine@2
+      displayName: 'Build and stage'
+      inputs:
+        workingDirectory: '$(Build.SourcesDirectory)'
+        script: |
+          call "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" $(vcArch)
+          if errorlevel 1 exit /b 1
+
+          where nasm >nul 2>nul
+          if errorlevel 1 (
+            choco install nasm --version=3.2.0 --yes --no-progress
+            if errorlevel 1 exit /b 1
+            set "PATH=C:\Program Files\NASM;%PATH%"
+          )
+          where nasm >nul 2>nul
+          if errorlevel 1 (
+            echo NASM was not found.
+            exit /b 1
+          )
+
+          cmake -B build\$(architecture) -S . -G "Visual Studio 18 2026" -A $(architecture) -DLVSSH2_BUILD_EXTENSIONS=OFF -DLIBSSH2_SOURCE=GitHub -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_COMMIT_HASH=$(openssl.commit) -DPATCH_EXECUTABLE="C:\Program Files\Git\usr\bin\patch.exe"
+          if errorlevel 1 exit /b 1
+          cmake --build build\$(architecture) --config Release --target libssh2
+          if errorlevel 1 exit /b 1
+
+          if not exist "libssh2\$(libssh2Dll)" exit /b 1
+          if not exist "libssh2\$(cryptoDll)" exit /b 1
+          copy /Y "libssh2\$(libssh2Dll)" "$(Build.ArtifactStagingDirectory)\" >nul
+          if errorlevel 1 exit /b 1
+          copy /Y "libssh2\$(cryptoDll)" "$(Build.ArtifactStagingDirectory)\" >nul
+          if errorlevel 1 exit /b 1
+    - publish: '$(Build.ArtifactStagingDirectory)'
+      displayName: 'Publish'
+      artifact: 'libssh2-openssl-$(artifactArch)'
+
+- stage: Test
+  displayName: 'Test LabVIEW'
+  dependsOn: []
+  jobs:
   - job: Test
     timeoutInMinutes: 180 # Increase timeout to accomodate long build times for OpenSSL
+    pool:
+      name: Default
+      demands:
+        - LabVIEW_32
+        - LabVIEW_32_PORT
+        - LabVIEW_64
+        - LabVIEW_64_PORT
     strategy:
       matrix:
         'x64-win-openssl-debug':
