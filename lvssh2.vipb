@@ -224,6 +224,9 @@ https://github.com/logmanoriginal/lvssh2/releases/tag/0.11.0</Release_Notes>
       <Exclusions>
         <Path>lvssh2.cdx.json</Path>
       </Exclusions>
+      <Exclusions>
+        <Path>patches</Path>
+      </Exclusions>
       <Place_Folder_Contents>
         <Path/>
       </Place_Folder_Contents>
