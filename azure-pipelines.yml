@@ -242,6 +242,28 @@ stages:
               exit /b 1
             )
           )
+    # x86 Debug DLLs need the Visual Studio Debug CRT, which is not on the system DLL search path.
+    - task: PowerShell@2
+      displayName: 'Add x86 Debug CRT to PATH'
+      condition: and(succeeded(), eq(variables['architecture'], 'Win32'), eq(variables['config'], 'Debug'))
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $vs) {
+            throw 'Visual Studio 2026 with the C++ toolset was not found.'
+          }
+          $versionFile = Join-Path $vs 'VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt'
+          $version = (Get-Content -LiteralPath $versionFile -Raw).Trim()
+          $pattern = Join-Path $vs "VC\Redist\MSVC\$version\debug_nonredist\x86\Microsoft.VC*.DebugCRT\vcruntime140_threadsd.dll"
+          $runtime = @(Get-ChildItem -Path $pattern -File)
+          if ($runtime.Count -ne 1) {
+            throw "Expected one x86 Debug CRT containing vcruntime140_threadsd.dll at $pattern; found $($runtime.Count)."
+          }
+          Write-Host "Using x86 Debug CRT: $($runtime[0].DirectoryName)"
+          Write-Host "##vso[task.prependpath]$($runtime[0].DirectoryName)"
     - script: docker compose up -d --force-recreate
       displayName: 'Start SSH server'
       workingDirectory: '$(Build.SourcesDirectory)/docker'
