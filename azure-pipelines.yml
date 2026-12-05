@@ -23,8 +23,8 @@ stages:
 - stage: Build
   displayName: 'Build'
   jobs:
-  - job: Libraries
-    displayName: 'libssh2 and OpenSSL'
+  - job: WindowsLibraries
+    displayName: 'Windows Libraries'
     timeoutInMinutes: 180 # Increase timeout to accomodate long build times for OpenSSL
     pool:
       vmImage: 'windows-2025-vs2026'
@@ -100,10 +100,10 @@ stages:
           if errorlevel 1 exit /b 1
     - publish: '$(Build.ArtifactStagingDirectory)'
       displayName: 'Publish'
-      artifact: 'libssh2-openssl-$(artifactArch)-$(artifactConfig)'
+      artifact: 'libssh2-windows-$(artifactArch)-$(artifactConfig)'
 
-  - job: Extensions
-    displayName: 'lvssh2 extensions'
+  - job: WindowsExtensions
+    displayName: 'Windows Extensions'
     pool:
       name: Default
       demands:
@@ -149,13 +149,85 @@ stages:
           if not exist "libssh2\$(extensionDll)" exit /b 1
     - publish: '$(Build.SourcesDirectory)/libssh2/$(extensionDll)'
       displayName: 'Publish'
-      artifact: 'lvssh2-extensions-$(artifactArch)-$(artifactConfig)'
+      artifact: 'lvssh2-extensions-windows-$(artifactArch)-$(artifactConfig)'
+
+  - job: LinuxLibraries
+    displayName: 'Linux Libraries'
+    pool:
+      # Use a 22.04 container for older glibc compatibility because hosted 22.04 agents are retiring.
+      vmImage: 'ubuntu-24.04'
+    strategy:
+      matrix:
+        x64Debug:
+          config: 'Debug'
+          debugLogging: 'ON'
+          artifactConfig: 'debug'
+        x64Release:
+          config: 'Release'
+          debugLogging: 'OFF'
+          artifactConfig: 'release'
+    steps:
+    - bash: |
+        set -euo pipefail
+        docker run --rm --entrypoint /bin/bash \
+          -v "$(Build.SourcesDirectory):/workspace" \
+          -v "$(Build.ArtifactStagingDirectory):/artifacts" \
+          -w /workspace \
+          ubuntu:22.04 \
+          -c 'set -euo pipefail
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential ca-certificates git libssl-dev patch python3-pip
+              python3 -m pip install --no-cache-dir cmake==4.2.3
+              cmake -B build/linux -S . -DCMAKE_BUILD_TYPE=$(config) -DLVSSH2_BUILD_EXTENSIONS=OFF -DLIBSSH2_SOURCE=GitHub -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DLIBSSH2_ENABLE_DEBUG_LOGGING=$(debugLogging)
+              cmake --build build/linux --target libssh2 --parallel
+              test -f libssh2/libssh2_64.so
+              cp libssh2/libssh2_64.so /artifacts/'
+      displayName: 'Build and stage'
+      workingDirectory: '$(Build.SourcesDirectory)'
+    - publish: '$(Build.ArtifactStagingDirectory)'
+      displayName: 'Publish'
+      artifact: 'libssh2-linux-x64-$(artifactConfig)'
+
+  - job: LinuxExtensions
+    displayName: 'Linux Extensions'
+    pool:
+      vmImage: 'ubuntu-24.04'
+    strategy:
+      matrix:
+        x64Debug:
+          config: 'Debug'
+          artifactConfig: 'debug'
+        x64Release:
+          config: 'Release'
+          artifactConfig: 'release'
+    steps:
+    - bash: |
+        set -euo pipefail
+        docker run --rm --entrypoint /bin/bash \
+          -v "$(Build.SourcesDirectory):/workspace" \
+          -v "$(Build.ArtifactStagingDirectory):/artifacts" \
+          -w /workspace \
+          nationalinstruments/labview:2026q3-linux@sha256:b09fe6328707cac6ef3bde3402dee92d7e6382edb2ec75995c3276e9ab6de7f0 \
+          -c 'set -euo pipefail
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential ca-certificates git patch python3-pip
+              python3 -m pip install --no-cache-dir cmake==4.2.3
+              cmake -B build/linux -S . -DCMAKE_BUILD_TYPE=$(config) -DLIBSSH2_SOURCE=GitHub -DLIBSSH2_COMMIT_HASH=$(libssh2.commit)
+              cmake --build build/linux --target lvssh2_extensions --parallel
+              test -f libssh2/lvssh2_extensions_64.so
+              cp libssh2/lvssh2_extensions_64.so /artifacts/'
+      displayName: 'Build and stage'
+      workingDirectory: '$(Build.SourcesDirectory)'
+    - publish: '$(Build.ArtifactStagingDirectory)'
+      displayName: 'Publish'
+      artifact: 'lvssh2-extensions-linux-x64-$(artifactConfig)'
 
 - stage: Test
   displayName: 'Test'
   dependsOn: Build
   jobs:
-  - job: Test
+  - job: WindowsTests
+    displayName: 'Windows Tests'
     pool:
       name: Default
       demands:
@@ -165,7 +237,7 @@ stages:
         - LabVIEW_64_PORT
     strategy:
       matrix:
-        'x64-win-openssl-debug':
+        'x64Debug':
           architecture: 'x64'
           labview: '%LabVIEW_64%'
           labview_port: '%LabVIEW_64_PORT%'
@@ -176,7 +248,7 @@ stages:
           libssh2Dll: 'libssh2_64.dll'
           cryptoDll: 'libcrypto-4-x64.dll'
           extensionDll: 'lvssh2_extensions_64.dll'
-        'x64-win-openssl-release':
+        'x64Release':
           architecture: 'x64'
           labview: '%LabVIEW_64%'
           labview_port: '%LabVIEW_64_PORT%'
@@ -187,7 +259,7 @@ stages:
           libssh2Dll: 'libssh2_64.dll'
           cryptoDll: 'libcrypto-4-x64.dll'
           extensionDll: 'lvssh2_extensions_64.dll'
-        'x86-win-openssl-release':
+        'x86Release':
           architecture: 'Win32'
           labview: '%LabVIEW_32%'
           labview_port: '%LabVIEW_32_PORT%'
@@ -198,7 +270,7 @@ stages:
           libssh2Dll: 'libssh2.dll'
           cryptoDll: 'libcrypto-4.dll'
           extensionDll: 'lvssh2_extensions.dll'
-        'x86-win-openssl-debug':
+        'x86Debug':
           architecture: 'Win32'
           labview: '%LabVIEW_32%'
           labview_port: '%LabVIEW_32_PORT%'
@@ -223,13 +295,13 @@ stages:
       displayName: 'Download libssh2 and OpenSSL'
       inputs:
         buildType: current
-        artifactName: 'libssh2-openssl-$(artifactArch)-$(artifactConfig)'
+        artifactName: 'libssh2-windows-$(artifactArch)-$(artifactConfig)'
         targetPath: '$(Build.SourcesDirectory)/libssh2'
     - task: DownloadPipelineArtifact@2
       displayName: 'Download lvssh2 extensions'
       inputs:
         buildType: current
-        artifactName: 'lvssh2-extensions-$(artifactArch)-$(artifactConfig)'
+        artifactName: 'lvssh2-extensions-windows-$(artifactArch)-$(artifactConfig)'
         targetPath: '$(Build.SourcesDirectory)/libssh2'
     - task: CmdLine@2
       displayName: 'Verify DLLs'
