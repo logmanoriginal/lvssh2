@@ -75,12 +75,47 @@ endif()
 # Get libssh2 source code
 include(FetchContent)
 
+find_program(PATCH_EXECUTABLE NAMES patch REQUIRED)
+
+# Apply these patches in order to either libssh2 source.
+set(LIBSSH2_PATCHES
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-55199-17626857d20b3c9a1addfa45979dadcee1cd84a4.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-58051-a9758da45a52bc8c630ec9493804d0c6ea30b24a.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-66033-a2ed82d40964bbc0d64cd717aa0a5a892117d2e6.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2025-15661.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-7598.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-7598-hardening.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-55200.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-58050.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-66032.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-66034.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-66035.diff"
+)
+set(LIBSSH2_PATCH_ID "")
+set(LIBSSH2_PATCH_COMMAND
+  ${CMAKE_COMMAND} -E rm -f .lvssh2-patches-applied
+)
+foreach(LIBSSH2_PATCH IN LISTS LIBSSH2_PATCHES)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LIBSSH2_PATCH}")
+  file(SHA256 "${LIBSSH2_PATCH}" LIBSSH2_PATCH_HASH)
+  string(APPEND LIBSSH2_PATCH_ID "${LIBSSH2_PATCH}\n${LIBSSH2_PATCH_HASH}\n")
+  list(APPEND LIBSSH2_PATCH_COMMAND
+    COMMAND "${PATCH_EXECUTABLE}" -p1 --batch --forward --fuzz=0 -i "${LIBSSH2_PATCH}"
+  )
+endforeach()
+set(LIBSSH2_PATCH_ID_FILE "${CMAKE_BINARY_DIR}/libssh2-patch-id.txt")
+file(CONFIGURE OUTPUT "${LIBSSH2_PATCH_ID_FILE}" CONTENT "${LIBSSH2_PATCH_ID}")
+list(APPEND LIBSSH2_PATCH_COMMAND
+  COMMAND ${CMAKE_COMMAND} -E copy "${LIBSSH2_PATCH_ID_FILE}" .lvssh2-patches-applied
+)
+
 if(${LIBSSH2_SOURCE} STREQUAL "GitHub")
   FetchContent_Declare(
     libssh2
     GIT_REPOSITORY https://github.com/libssh2/libssh2.git
     GIT_TAG ${LIBSSH2_COMMIT_HASH}
     SOURCE_SUBDIR include
+    PATCH_COMMAND ${LIBSSH2_PATCH_COMMAND}
   )
 elseif(${LIBSSH2_SOURCE} STREQUAL "Tarball")
   # Download the tarball and its PGP signature
@@ -121,6 +156,7 @@ elseif(${LIBSSH2_SOURCE} STREQUAL "Tarball")
     URL file://${CMAKE_BINARY_DIR}/libssh2.tar.gz
     SOURCE_SUBDIR include
     DOWNLOAD_EXTRACT_TIMESTAMP ON
+    PATCH_COMMAND ${LIBSSH2_PATCH_COMMAND}
   )
 else()
   message(FATAL_ERROR "Invalid value for LIBSSH2_SOURCE: ${LIBSSH2_SOURCE}")
@@ -128,6 +164,13 @@ endif()
 
 FetchContent_MakeAvailable(libssh2)
 FetchContent_GetProperties(libssh2)
+
+if(EXISTS "${libssh2_SOURCE_DIR}/.lvssh2-patches-applied")
+  file(READ "${libssh2_SOURCE_DIR}/.lvssh2-patches-applied" LIBSSH2_APPLIED_PATCH_ID)
+endif()
+if(NOT LIBSSH2_APPLIED_PATCH_ID STREQUAL LIBSSH2_PATCH_ID)
+  message(FATAL_ERROR "libssh2 patches do not match the cached source. Use a fresh build directory.")
+endif()
 
 # Set LabVIEW base path based on the platform
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
