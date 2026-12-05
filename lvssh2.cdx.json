@@ -33,6 +33,134 @@
                         "uid": "a312b43325e3383c865a87bb1d26cb52e3292641",
                         "url": "https://github.com/libssh2/libssh2/commit/a312b43325e3383c865a87bb1d26cb52e3292641"
                     }
+                ],
+                "patches": [
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://github.com/libssh2/libssh2/commit/17626857d20b3c9a1addfa45979dadcee1cd84a4.patch?full_index=1"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-55199"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://github.com/libssh2/libssh2/commit/a9758da45a52bc8c630ec9493804d0c6ea30b24a.patch?full_index=1"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-58051"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://github.com/libssh2/libssh2/commit/a2ed82d40964bbc0d64cd717aa0a5a892117d2e6.patch?full_index=1"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-66033"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2025-15661.diff"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2025-15661"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2026-7598.diff"
+                        }
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2026-7598-hardening.diff"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-7598"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2026-55200.diff"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-55200"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2026-58050.diff"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-58050"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2026-66032.diff"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-66032"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2026-66034.diff"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-66034"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "backport",
+                        "diff": {
+                            "url": "https://raw.githubusercontent.com/microsoft/vcpkg/d0bb6c629ba49692fc061de313fb4a759e1e42f5/ports/libssh2/CVE-2026-66035.diff"
+                        },
+                        "resolves": [
+                            {
+                                "type": "security",
+                                "id": "CVE-2026-66035"
+                            }
+                        ]
+                    }
                 ]
             },
             "licenses": [
