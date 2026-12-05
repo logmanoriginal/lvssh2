@@ -8,6 +8,7 @@ This project uses CMake to build shared libraries, including:
 
 - LabVIEW 2017 or later (both 32-bit and 64-bit installations)
 - CMake 4.2 or later (it is typically best to install the latest version)
+- `patch` (required to apply libssh2 patches)
 - Windows:
     - Visual Studio 2026
         - Make sure to install the "Desktop development with C++" workload, which includes the MSVC compiler and CMake.
@@ -41,6 +42,9 @@ The repository comes with a default build script, which is also used for regular
 #   build.sh [Release|Debug] [OpenSSL|WinCNG]
 ./build.sh
 ```
+
+> [!IMPORTANT]
+> Both release and debug builds apply the ordered patches from `patches/libssh2` listed in `CMakeLists.txt`. Release builds use the verified libssh2 tarball; debug builds use the pinned GitHub commit. If the patch list or its contents change, use a fresh build directory when the cached source no longer matches the patches.
 
 ### Custom Build Instructions
 
