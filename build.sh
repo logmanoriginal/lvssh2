@@ -3,6 +3,8 @@
 # Options:
 #   - build.sh [Release|Debug] [OpenSSL|WinCNG]
 
+set -e
+
 build_type=${1:-Release}
 crypto_backend=${2:-OpenSSL}
 
