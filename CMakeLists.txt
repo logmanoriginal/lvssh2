@@ -53,6 +53,12 @@ option(
   OFF
 )
 
+option(
+  LVSSH2_BUILD_EXTENSIONS
+  "Build the LabVIEW extensions library."
+  ON
+)
+
 # Set output directory to libssh2
 # $<1:...> is used to prevent Visual Studio from appending a configuration name to the output directory
 #          see: https://discourse.cmake.org/t/changing-output-directories/8829/2
@@ -172,79 +178,83 @@ if(NOT LIBSSH2_APPLIED_PATCH_ID STREQUAL LIBSSH2_PATCH_ID)
   message(FATAL_ERROR "libssh2 patches do not match the cached source. Use a fresh build directory.")
 endif()
 
-# Set LabVIEW base path based on the platform
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-  message(STATUS "Windows build")
-  if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(LABVIEW_BASE_PATH "C:/Program Files/National Instruments")
-  else()
-    if(LVSSH2_ENABLE_UNSAFESEH_WIN32)
-      message(WARNING "Building with /SAFESEH:NO. This reduces Win32 exploit mitigations and should only be used when required for compatibility.")
-      add_link_options(/SAFESEH:NO)
-    else()
-      add_link_options(/SAFESEH)
-    endif()
-    set(LABVIEW_BASE_PATH "C:/Program Files (x86)/National Instruments")
-  endif()
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-  message(STATUS "Linux build")
-  set(LABVIEW_BASE_PATH "/usr/local/natinst")
-else()
+if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows" AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
   message(FATAL_ERROR "Unsupported platform")
 endif()
 
-# Generate list of CINTOOLS directories
-set(LABVIEW_PATHS "")
-string(TIMESTAMP CURRENT_YEAR "%Y")
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-  foreach(YEAR RANGE 2017 ${CURRENT_YEAR})
-    list(APPEND LABVIEW_PATHS "${LABVIEW_BASE_PATH}/LabVIEW ${YEAR}/cintools")
-  endforeach()
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-  foreach(YEAR RANGE 2017 ${CURRENT_YEAR})
+if(LVSSH2_BUILD_EXTENSIONS)
+  # Set LabVIEW base path based on the platform
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    message(STATUS "Windows build")
     if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-      list(APPEND LABVIEW_PATHS "${LABVIEW_BASE_PATH}/LabVIEW-${YEAR}-64/cintools")
+      set(LABVIEW_BASE_PATH "C:/Program Files/National Instruments")
     else()
-      list(APPEND LABVIEW_PATHS "${LABVIEW_BASE_PATH}/LabVIEW-${YEAR}/cintools")
+      if(LVSSH2_ENABLE_UNSAFESEH_WIN32)
+        message(WARNING "Building with /SAFESEH:NO. This reduces Win32 exploit mitigations and should only be used when required for compatibility.")
+        add_link_options(/SAFESEH:NO)
+      else()
+        add_link_options(/SAFESEH)
+      endif()
+      set(LABVIEW_BASE_PATH "C:/Program Files (x86)/National Instruments")
     endif()
-  endforeach()
-endif()
+  elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    message(STATUS "Linux build")
+    set(LABVIEW_BASE_PATH "/usr/local/natinst")
+  endif()
 
-set(LABVIEW_NAMES "")
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-  list(APPEND LABVIEW_NAMES "extcode.h" "labview.lib")
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-  list(APPEND LABVIEW_NAMES "extcode.h" "liblv.so")
-endif()
+  # Generate list of CINTOOLS directories
+  set(LABVIEW_PATHS "")
+  string(TIMESTAMP CURRENT_YEAR "%Y")
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    foreach(YEAR RANGE 2017 ${CURRENT_YEAR})
+      list(APPEND LABVIEW_PATHS "${LABVIEW_BASE_PATH}/LabVIEW ${YEAR}/cintools")
+    endforeach()
+  elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    foreach(YEAR RANGE 2017 ${CURRENT_YEAR})
+      if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        list(APPEND LABVIEW_PATHS "${LABVIEW_BASE_PATH}/LabVIEW-${YEAR}-64/cintools")
+      else()
+        list(APPEND LABVIEW_PATHS "${LABVIEW_BASE_PATH}/LabVIEW-${YEAR}/cintools")
+      endif()
+    endforeach()
+  endif()
 
-# Find the first existing CINTOOLS directory
-find_path(LABVIEW_CINTOOLS_DIR
-  NAMES ${LABVIEW_NAMES}
-  PATHS ${LABVIEW_PATHS}
-  NO_DEFAULT_PATH
-)
+  set(LABVIEW_NAMES "")
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    list(APPEND LABVIEW_NAMES "extcode.h" "labview.lib")
+  elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND LABVIEW_NAMES "extcode.h" "liblv.so")
+  endif()
 
-if(NOT LABVIEW_CINTOOLS_DIR)
-  message(FATAL_ERROR "LabVIEW C Interface Tools not found")
-else()
-  message(STATUS "LabVIEW C Interface Tools found at ${LABVIEW_CINTOOLS_DIR}")
-endif()
+  # Find the first existing CINTOOLS directory
+  find_path(LABVIEW_CINTOOLS_DIR
+    NAMES ${LABVIEW_NAMES}
+    PATHS ${LABVIEW_PATHS}
+    NO_DEFAULT_PATH
+  )
 
-add_subdirectory(extensions)
+  if(NOT LABVIEW_CINTOOLS_DIR)
+    message(FATAL_ERROR "LabVIEW C Interface Tools not found")
+  else()
+    message(STATUS "LabVIEW C Interface Tools found at ${LABVIEW_CINTOOLS_DIR}")
+  endif()
 
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-  target_link_libraries(${PROJECT_NAME} "${LABVIEW_CINTOOLS_DIR}/labview.lib")
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-  target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--allow-shlib-undefined")
+  add_subdirectory(extensions)
+
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    target_link_libraries(${PROJECT_NAME} "${LABVIEW_CINTOOLS_DIR}/labview.lib")
+  elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--allow-shlib-undefined")
+  endif()
+
+  set_target_properties(${PROJECT_NAME} PROPERTIES
+    OUTPUT_NAME "${PROJECT_NAME}${OUTPUT_NAME_SUFFIX}"
+  )
 endif()
 
 if(LIBSSH2_ENABLE_DEBUG_LOGGING)
   set(LIBSSH2_EXTRA_CMAKE_ARGS -DENABLE_DEBUG_LOGGING=ON)
 endif()
-
-set_target_properties(${PROJECT_NAME} PROPERTIES
-  OUTPUT_NAME "${PROJECT_NAME}${OUTPUT_NAME_SUFFIX}"
-)
 
 include(ExternalProject)
 
