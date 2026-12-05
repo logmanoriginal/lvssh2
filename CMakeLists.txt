@@ -79,9 +79,9 @@ find_program(PATCH_EXECUTABLE NAMES patch REQUIRED)
 
 # Apply these patches in order to either libssh2 source.
 set(LIBSSH2_PATCHES
-  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-55199-17626857d20b3c9a1addfa45979dadcee1cd84a4.diff"
-  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-58051-a9758da45a52bc8c630ec9493804d0c6ea30b24a.diff"
-  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-66033-a2ed82d40964bbc0d64cd717aa0a5a892117d2e6.diff"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-55199-17626857d20b3c9a1addfa45979dadcee1cd84a4.patch"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-58051-a9758da45a52bc8c630ec9493804d0c6ea30b24a.patch"
+  "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-66033-a2ed82d40964bbc0d64cd717aa0a5a892117d2e6.patch"
   "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2025-15661.diff"
   "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-7598.diff"
   "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-7598-hardening.diff"
