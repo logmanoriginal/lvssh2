@@ -8,15 +8,11 @@ Follow these instructions to publish a new release.
 
 - Draft the release notes
 
-### On Windows
+### In the repository
 
-- Open `lvssh2.cdx.json`
-    - Bump the release version of lvssh2
-        - `metadata.component.version`
-        - `metadata.component.purl`
-- Run `rm -rf build/` (needed because VIPM otherwise scans the tree)
+- Open `azure-pipelines.yml`
+    - Set `lvssh2.version` to the release version
 - Open `lvssh2.vipb`
-    - Bump release version
     - Update release notes
     - (Optional) Bump copyright year
 - (Optional) Bump copyright year in `LICENSE.txt`
@@ -24,24 +20,18 @@ Follow these instructions to publish a new release.
 - Open a release PR
 - Merge the PR
 
+The pipeline sets the package version and the lvssh2 version in the published SBOM. The versions in `lvssh2.vipb` and `lvssh2.cdx.json` do not need to be changed.
+
 ## Release
 
-### On Linux
+### On Azure Pipelines
 
-- Make sure the latest source version is checked out
-- Run `git clean -xdf` to clear any uncommitted files
-- Run `sudo chmod +x build.sh`
-- Run `./build.sh`
-- Copy *.so files from `./libssh2/` to Windows
-
-### On Windows
-
-- Make sure the latest source version is checked out
-- Run `git clean -xdf` to clear any uncommitted files
-- Run `./build.sh`
-- Paste the *.so files from Linux
+- Wait for the pipeline run of the merged release PR on `main` to succeed
+- Download the `lvssh2-vi-package` artifact of that run
 
 ### On GitHub
 
-- Add `pnr_lib_lvssh2-<version>.vip` to the release
-- Add `lvssh2.cdx.json` as `pnr_lib_lvssh2-<version>.vip.cdx.json` to the release
+- Add `pnr_lib_lvssh2-<version>.<build>.vip` from the artifact to the release
+- Add `pnr_lib_lvssh2-<version>.<build>.vip.cdx.json` from the artifact to the release
+
+The pipeline assigns `<build>`. It increments with every package build of a version.
