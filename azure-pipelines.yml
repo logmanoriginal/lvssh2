@@ -14,6 +14,7 @@ pr:
     - '*.txt'
 
 variables:
+  lvssh2.version: '0.12.0'
   libssh2.version: '1.11.1'
   libssh2.commit: 'a312b43325e3383c865a87bb1d26cb52e3292641'
   openssl.version: '4.1.1'
@@ -377,6 +378,9 @@ stages:
       name: Default
       demands:
         - LabVIEW_2017_64
+    variables:
+      # Numbers the package builds of a version. The count restarts at 1 when lvssh2.version changes.
+      package.build: $[counter(variables['lvssh2.version'], 1)]
     steps:
     # VIPM scans the whole source tree and the build modifies tracked files.
     - checkout: self
@@ -444,7 +448,7 @@ stages:
     - task: CmdLine@2
       displayName: 'Build VI package'
       inputs:
-        script: 'vipm build lvssh2.vipb --labview-version 2017 --labview-bitness 64'
+        script: 'vipm build lvssh2.vipb --version-number $(lvssh2.version).$(package.build) --labview-version 2017 --labview-bitness 64'
         workingDirectory: '$(Build.SourcesDirectory)'
     - task: PowerShell@2
       displayName: 'Stage package'
