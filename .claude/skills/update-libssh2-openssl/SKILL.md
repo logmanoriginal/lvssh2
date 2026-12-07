@@ -40,15 +40,11 @@ Read the corresponding release commit hashes for the specified versions of libss
 
 Use the commit hash of the tag named `libssh2-<version>` or `openssl-<version>` and use it for the `<hash>` placeholders below. If the user-provided version does not exist as a GitHub release, prompt the user to provide a new version.
 
-For libssh2, also read the official release package (`libssh2-<version>.tar.gz`) and the corresponding key file (`libssh2-<version>.tar.gz.asc`) from the [libssh2 website](https://www.libssh2.org/).
-
 ### 2. Update Key Files
 
 Check the current versions and tags of libssh2 and OpenSSL specified in the key files (`CMakeLists.txt` and `azure-pipelines.yml`).
 
 In `CMakeLists.txt`, update:
-- `LIBSSH2_URL "https://libssh2.org/download/libssh2-<version>.tar.gz"`
-- `LIBSSH2_URL_SIG "https://libssh2.org/download/libssh2-<version>.tar.gz.asc"`
 - `LIBSSH2_COMMIT_HASH "<hash>"`
 - `OPENSSL_COMMIT_HASH "<hash>"`
 
