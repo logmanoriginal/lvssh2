@@ -366,3 +366,114 @@ stages:
         summaryFileLocation: '**/COVERAGE-*.xml'
         pathToSources: '$(System.DefaultWorkingDirectory)/src'
         failIfCoverageEmpty: true
+
+- stage: Package
+  displayName: 'Package'
+  dependsOn: Test
+  jobs:
+  - job: VIPackage
+    displayName: 'VI Package'
+    pool:
+      name: Default
+      demands:
+        - LabVIEW_2017_64
+    steps:
+    # VIPM scans the whole source tree and the build modifies tracked files.
+    - checkout: self
+      clean: true
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download libssh2 and OpenSSL (Windows x86)'
+      inputs:
+        buildType: current
+        artifactName: 'libssh2-windows-x86-release'
+        targetPath: '$(Build.SourcesDirectory)/libssh2'
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download libssh2 and OpenSSL (Windows x64)'
+      inputs:
+        buildType: current
+        artifactName: 'libssh2-windows-x64-release'
+        targetPath: '$(Build.SourcesDirectory)/libssh2'
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download lvssh2 extensions (Windows x86)'
+      inputs:
+        buildType: current
+        artifactName: 'lvssh2-extensions-windows-x86-release'
+        targetPath: '$(Build.SourcesDirectory)/libssh2'
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download lvssh2 extensions (Windows x64)'
+      inputs:
+        buildType: current
+        artifactName: 'lvssh2-extensions-windows-x64-release'
+        targetPath: '$(Build.SourcesDirectory)/libssh2'
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download libssh2 (Linux x64)'
+      inputs:
+        buildType: current
+        artifactName: 'libssh2-linux-x64-release'
+        targetPath: '$(Build.SourcesDirectory)/libssh2'
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download lvssh2 extensions (Linux x64)'
+      inputs:
+        buildType: current
+        artifactName: 'lvssh2-extensions-linux-x64-release'
+        targetPath: '$(Build.SourcesDirectory)/libssh2'
+    - task: CmdLine@2
+      displayName: 'Verify binaries'
+      inputs:
+        workingDirectory: '$(Build.SourcesDirectory)'
+        script: |
+          for %%F in (libssh2.dll libssh2_64.dll libcrypto-4.dll libcrypto-4-x64.dll lvssh2_extensions.dll lvssh2_extensions_64.dll libssh2_64.so lvssh2_extensions_64.so) do (
+            if not exist "libssh2\%%F" (
+              echo Missing artifact file libssh2\%%F
+              exit /b 1
+            )
+          )
+    - task: CmdLine@2
+      displayName: 'Restore packages'
+      inputs:
+        script: 'vipm install lvssh2-dev.vipc --labview-version 2017 --labview-bitness 64'
+        workingDirectory: '$(Build.SourcesDirectory)'
+    # lvssh2.vipb writes the package to the parent of the source tree, and VIPM fails if the file already exists.
+    - task: CmdLine@2
+      displayName: 'Remove previous package'
+      inputs:
+        script: |
+          if exist "$(Agent.BuildDirectory)\pnr_lib_lvssh2-*.vip" del /f /q "$(Agent.BuildDirectory)\pnr_lib_lvssh2-*.vip"
+          if exist "$(Agent.BuildDirectory)\pnr_lib_lvssh2-*.vip" exit /b 1
+    # VIPM saves the VIs in the LabVIEW version that runs the build, so use the version the package targets.
+    - task: CmdLine@2
+      displayName: 'Build VI package'
+      inputs:
+        script: 'vipm build lvssh2.vipb --labview-version 2017 --labview-bitness 64'
+        workingDirectory: '$(Build.SourcesDirectory)'
+    - task: PowerShell@2
+      displayName: 'Stage package'
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $package = @(Get-ChildItem -Path '$(Agent.BuildDirectory)\pnr_lib_lvssh2-*.vip' -File)
+          if ($package.Count -ne 1) {
+            throw "Expected one VI package in $(Agent.BuildDirectory); found $($package.Count)."
+          }
+          $staging = '$(Build.ArtifactStagingDirectory)\package'
+          if (Test-Path -LiteralPath $staging) {
+            Remove-Item -LiteralPath $staging -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $staging | Out-Null
+          Copy-Item -LiteralPath $package[0].FullName -Destination $staging
+          Copy-Item -LiteralPath '$(Build.SourcesDirectory)\lvssh2.cdx.json' -Destination (Join-Path $staging "$($package[0].Name).cdx.json")
+    - publish: '$(Build.ArtifactStagingDirectory)/package'
+      displayName: 'Publish'
+      artifact: 'lvssh2-vi-package'
+    # A LabVIEW instance that keeps the packaged VIs in memory breaks the next package build.
+    - task: PowerShell@2
+      displayName: 'Close LabVIEW'
+      condition: always()
+      inputs:
+        targetType: inline
+        script: |
+          $labview = Join-Path $env:LabVIEW_2017_64 'LabVIEW.exe'
+          Get-Process -Name LabVIEW -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -eq $labview } |
+            Stop-Process -Force
