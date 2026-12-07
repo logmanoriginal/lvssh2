@@ -466,7 +466,18 @@ stages:
           }
           New-Item -ItemType Directory -Path $staging | Out-Null
           Copy-Item -LiteralPath $package[0].FullName -Destination $staging
-          Copy-Item -LiteralPath '$(Build.SourcesDirectory)\lvssh2.cdx.json' -Destination (Join-Path $staging "$($package[0].Name).cdx.json")
+
+          # The SBOM in the repository does not track the lvssh2 version, so set it for the published copy.
+          $version = '$(lvssh2.version)'
+          $purl = "pkg:github/logmanoriginal/lvssh2@$version"
+          $sbom = [System.IO.File]::ReadAllText('$(Build.SourcesDirectory)\lvssh2.cdx.json')
+          $sbom = [regex]::Replace($sbom, '("name":\s*"lvssh2",\s*"version":\s*")[^"]*', ('${1}' + $version))
+          $sbom = [regex]::Replace($sbom, 'pkg:github/logmanoriginal/lvssh2@[^"]*', $purl)
+          $component = ($sbom | ConvertFrom-Json).metadata.component
+          if ($component.version -ne $version -or $component.purl -ne $purl) {
+            throw "Failed to set the lvssh2 version in the SBOM to $version."
+          }
+          [System.IO.File]::WriteAllText((Join-Path $staging "$($package[0].Name).cdx.json"), $sbom)
     - publish: '$(Build.ArtifactStagingDirectory)/package'
       displayName: 'Publish'
       artifact: 'lvssh2-vi-package'
