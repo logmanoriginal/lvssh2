@@ -20,7 +20,7 @@ Follow these instructions to publish a new release.
 - Open a release PR
 - Merge the PR
 
-The pipeline sets the package version and the lvssh2 version in the published SBOM. The versions in `lvssh2.vipb` and `lvssh2.cdx.json` do not need to be changed.
+The pipeline sets the package version and the lvssh2 version in the published SBOM. The versions in `lvssh2.vipb` and `lvssh2.cdx.json` are placeholders (`0.0.0`) and must not be changed, so that a build outside the pipeline cannot be mistaken for a release.
 
 ## Release
 
