@@ -371,6 +371,8 @@ stages:
 - stage: Package
   displayName: 'Package'
   dependsOn: Test
+  # Pull requests do not need a package. Run the pipeline manually to test a packaging change on a branch.
+  condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
   jobs:
   - job: VIPackage
     displayName: 'VI Package'
