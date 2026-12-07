@@ -31,24 +31,10 @@ The following Perl modules are required for OpenSSL builds:
 > [!IMPORTANT]
 > Close LabVIEW before building the libraries.
 
-You can either run the default build script or write custom build instructions.
-
-### Default Build Script
-
-The repository comes with a default build script, which is also used for regular release builds. It compiles both 32-bit and 64-bit libraries and defaults to `Release` + `OpenSSL` with specific release versions of OpenSSL and libssh2.
-
-```bash
-# Options:
-#   build.sh [Release|Debug] [OpenSSL|WinCNG]
-./build.sh
-```
+The build runs in two stages: configure & build. Find below a table of additional options. The libraries for releases are built by the pipeline (see `azure-pipelines.yml`).
 
 > [!IMPORTANT]
-> Both release and debug builds apply the ordered patches from `patches/libssh2` listed in `CMakeLists.txt`. Release builds use the verified libssh2 tarball; debug builds use the pinned GitHub commit. If the patch list or its contents change, use a fresh build directory when the cached source no longer matches the patches.
-
-### Custom Build Instructions
-
-Use this method if you require more control over the build process. It runs in two stages: configure & build. Find below a table of additional options.
+> All builds apply the ordered patches from `patches/libssh2` listed in `CMakeLists.txt`. If the patch list or its contents change, use a fresh build directory when the cached source no longer matches the patches.
 
 ```bash
 # Stage 1: Configure the build
@@ -64,7 +50,7 @@ cmake -B build -S . -G "Visual Studio 18 2026" -A Win32
 cmake --build build --config Release
 ```
 
-#### Custom Build Options
+### Build Options
 These options provide additional customization of the build process. They can be set at the configuration stage (first stage), using the `-D` flag (e.g., `-DLIBSSH2_SOURCE=Tarball`).
 
 | Option | Description |
