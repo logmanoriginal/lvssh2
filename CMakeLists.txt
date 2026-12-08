@@ -26,12 +26,6 @@ set(
 )
 
 option(
-  LVSSH2_ENABLE_UNSAFESEH_WIN32
-  "Allow /SAFESEH:NO on Win32 builds for compatibility with toolchains that cannot link with /SAFESEH."
-  OFF
-)
-
-option(
   LIBSSH2_ENABLE_DEBUG_LOGGING
   "Build libssh2 with debug trace logging (libssh2_trace)."
   OFF
@@ -126,12 +120,10 @@ if(LVSSH2_BUILD_EXTENSIONS)
     if(CMAKE_SIZEOF_VOID_P EQUAL 8)
       set(LABVIEW_BASE_PATH "C:/Program Files/National Instruments")
     else()
-      if(LVSSH2_ENABLE_UNSAFESEH_WIN32)
-        message(WARNING "Building with /SAFESEH:NO. This reduces Win32 exploit mitigations and should only be used when required for compatibility.")
-        add_link_options(/SAFESEH:NO)
-      else()
-        add_link_options(/SAFESEH)
-      endif()
+      # Do not pass /SAFESEH here. The 32-bit labview.lib contains objects without
+      # the safe exception handler marker, so the linker rejects /SAFESEH (LNK2026).
+      # Without the flag the linker emits the handler table only if all objects
+      # support it, which leaves the 32-bit extension library without one.
       set(LABVIEW_BASE_PATH "C:/Program Files (x86)/National Instruments")
     endif()
   elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")

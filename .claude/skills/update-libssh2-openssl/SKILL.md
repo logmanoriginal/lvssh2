@@ -72,7 +72,7 @@ Do not change the version of the `lvssh2` component. It is a placeholder (`0.0.0
 Configure and build the project with CMake to ensure that it compiles successfully with the updated libraries (see `docs/cmake-build-instructions.md`). On Windows, build both architectures:
 
 ```bash
-cmake -B build/Win32 -S . -G "Visual Studio 18 2026" -A Win32 -DLVSSH2_ENABLE_UNSAFESEH_WIN32=ON
+cmake -B build/Win32 -S . -G "Visual Studio 18 2026" -A Win32
 cmake --build build/Win32 --config Release
 cmake -B build/x64 -S . -G "Visual Studio 18 2026" -A x64
 cmake --build build/x64 --config Release

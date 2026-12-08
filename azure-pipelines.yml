@@ -142,7 +142,7 @@ stages:
       inputs:
         workingDirectory: '$(Build.SourcesDirectory)'
         script: |
-          cmake -B build\$(architecture) -S . -G "Visual Studio 18 2026" -A $(architecture) -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_COMMIT_HASH=$(openssl.commit) -DLVSSH2_ENABLE_UNSAFESEH_WIN32=ON
+          cmake -B build\$(architecture) -S . -G "Visual Studio 18 2026" -A $(architecture) -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_COMMIT_HASH=$(openssl.commit)
           if errorlevel 1 exit /b 1
           cmake --build build\$(architecture) --config $(config) --target lvssh2_extensions
           if errorlevel 1 exit /b 1
