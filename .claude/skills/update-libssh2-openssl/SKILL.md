@@ -14,8 +14,7 @@ description: >
 
 ## Key files
 
-- `<repo_root>/CMakeLists.txt` - The main CMake configuration file that specifies the default versions of libssh2 and OpenSSL to use.
-- `<repo_root>/build.sh` - The build script that compiles the project and links against pre-defined versions of libssh2 and OpenSSL.
+- `<repo_root>/CMakeLists.txt` - The main CMake configuration file that pins the default commits of libssh2 and OpenSSL to build.
 - `<repo_root>/azure-pipelines.yml` - The Azure Pipelines configuration file that defines the CI/CD pipeline, including the versions of libssh2 and OpenSSL to use during the build process.
 - `<repo_root>/lvssh2.cdx.json` - The CycloneDX BOM file that lists the versions and dependencies of libssh2 and OpenSSL used in the project.
 
@@ -41,23 +40,13 @@ Read the corresponding release commit hashes for the specified versions of libss
 
 Use the commit hash of the tag named `libssh2-<version>` or `openssl-<version>` and use it for the `<hash>` placeholders below. If the user-provided version does not exist as a GitHub release, prompt the user to provide a new version.
 
-For libssh2, also read the official release package (`libssh2-<version>.tar.gz`) and the corresponding key file (`libssh2-<version>.tar.gz.asc`) from the [libssh2 website](https://www.libssh2.org/).
-
 ### 2. Update Key Files
 
-Check the current versions and tags of libssh2 and OpenSSL specified in the key files (`CMakeLists.txt`, `build.sh`, and `azure-pipelines.yml`).
+Check the current versions and commit hashes of libssh2 and OpenSSL in the key files. `azure-pipelines.yml` and `lvssh2.cdx.json` hold the versions, all three files hold the commit hashes.
 
 In `CMakeLists.txt`, update:
-- `LIBSSH2_URL "https://libssh2.org/download/libssh2-<version>.tar.gz"`
-- `LIBSSH2_URL_SIG "https://libssh2.org/download/libssh2-<version>.tar.gz.asc"`
 - `LIBSSH2_COMMIT_HASH "<hash>"`
 - `OPENSSL_COMMIT_HASH "<hash>"`
-
-In `build.sh`, update:
-- `-DLIBSSH2_URL=https://libssh2.org/download/libssh2-<version>.tar.gz`
-- `-DLIBSSH2_URL_SIG=https://libssh2.org/download/libssh2-<version>.tar.gz.asc`
-- `-DLIBSSH2_COMMIT_HASH=<hash>`
-- `-DOPENSSL_COMMIT_HASH=<hash>`
 
 In `azure-pipelines.yml`, update:
 - `libssh2.version: '<version>'`
@@ -69,11 +58,27 @@ Compare the current versions with the user-provided versions.
 
 If the user-provided version is newer than the current version, update the corresponding key files to reflect the new version.
 
-Additionally, update the `lvssh2.cdx.json` file to reflect the new versions and commit hashes of libssh2 and OpenSSL. This includes updating the `version`, `purl`, `cpe`, `pedigree.commits.uid`, and `pedigree.commits.url` fields for both libraries.
+In `lvssh2.cdx.json`, update the `libssh2` and `openssl` components:
+- `version`
+- `purl`
+- `cpe`
+- `pedigree.commits.uid`
+- `pedigree.commits.url`
+
+Do not change the version of the `lvssh2` component. It is a placeholder (`0.0.0`) that the pipeline replaces.
 
 ### 3. Build
 
-Run the build script (`build.sh`) to ensure that the project compiles successfully with the updated libraries. The script returns a non-zero exit code if the build fails, in which case the skill should report the failure and stop further execution.
+Configure and build the project with CMake to ensure that it compiles successfully with the updated libraries (see `docs/cmake-build-instructions.md`). On Windows, build both architectures:
+
+```bash
+cmake -B build/Win32 -S . -G "Visual Studio 18 2026" -A Win32 -DLVSSH2_ENABLE_UNSAFESEH_WIN32=ON
+cmake --build build/Win32 --config Release
+cmake -B build/x64 -S . -G "Visual Studio 18 2026" -A x64
+cmake --build build/x64 --config Release
+```
+
+Each command returns a non-zero exit code if it fails, in which case the skill should report the failure and stop further execution.
 
 ### 4. Commit
 

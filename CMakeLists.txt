@@ -10,24 +10,8 @@ set(CMAKE_C_STANDARD_REQUIRED YES)
 set(CMAKE_C_EXTENSIONS OFF)
 
 set(
-  LIBSSH2_SOURCE "GitHub"
-  CACHE STRING "Source of the libssh2 library."
-)
-set_property(CACHE LIBSSH2_SOURCE PROPERTY STRINGS "GitHub" "Tarball")
-
-set(
   LIBSSH2_COMMIT_HASH "a312b43325e3383c865a87bb1d26cb52e3292641"
-  CACHE STRING "Commit hash of the libssh2 repository. Also accepts branch names and tags. The use of commit hashes is strongly recommended to avoid pulling malicious code. Only used when LIBSSH2_SOURCE is GitHub."
-)
-
-set(
-  LIBSSH2_URL "https://libssh2.org/download/libssh2-1.11.1.tar.gz"
-  CACHE STRING "URL of the libssh2 tarball. Only used when LIBSSH2_SOURCE is Tarball."
-)
-
-set(
-  LIBSSH2_URL_SIG "https://libssh2.org/download/libssh2-1.11.1.tar.gz.asc"
-  CACHE STRING "URL of the libssh2 tarball PGP signature. Only used when LIBSSH2_SOURCE is Tarball."
+  CACHE STRING "Commit hash of the libssh2 repository. Also accepts branch names and tags. The use of commit hashes is strongly recommended to avoid pulling malicious code."
 )
 
 set(
@@ -65,8 +49,6 @@ option(
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_SOURCE_DIR}/libssh2>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_SOURCE_DIR}/libssh2>")
 
-set(LIBSSH2_PUBLIC_KEY 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2)
-
 # Determine if the build is 32-bit or 64-bit
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
   set(OUTPUT_NAME_SUFFIX "_64") # Append "_64" to the output name for 64-bit builds
@@ -83,7 +65,7 @@ include(FetchContent)
 
 find_program(PATCH_EXECUTABLE NAMES patch REQUIRED)
 
-# Apply these patches in order to either libssh2 source.
+# Apply these patches in order to the libssh2 source.
 set(LIBSSH2_PATCHES
   "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-55199-17626857d20b3c9a1addfa45979dadcee1cd84a4.patch"
   "${CMAKE_SOURCE_DIR}/patches/libssh2/CVE-2026-58051-a9758da45a52bc8c630ec9493804d0c6ea30b24a.patch"
@@ -115,58 +97,13 @@ list(APPEND LIBSSH2_PATCH_COMMAND
   COMMAND ${CMAKE_COMMAND} -E copy "${LIBSSH2_PATCH_ID_FILE}" .lvssh2-patches-applied
 )
 
-if(${LIBSSH2_SOURCE} STREQUAL "GitHub")
-  FetchContent_Declare(
-    libssh2
-    GIT_REPOSITORY https://github.com/libssh2/libssh2.git
-    GIT_TAG ${LIBSSH2_COMMIT_HASH}
-    SOURCE_SUBDIR include
-    PATCH_COMMAND ${LIBSSH2_PATCH_COMMAND}
-  )
-elseif(${LIBSSH2_SOURCE} STREQUAL "Tarball")
-  # Download the tarball and its PGP signature
-  file(DOWNLOAD ${LIBSSH2_URL} ${CMAKE_BINARY_DIR}/libssh2.tar.gz)
-  file(DOWNLOAD ${LIBSSH2_URL_SIG} ${CMAKE_BINARY_DIR}/libssh2.tar.gz.sig)
-
-  # Import the public key
-  execute_process(
-    COMMAND gpg --keyserver hkp://keyserver.ubuntu.com --recv-keys ${LIBSSH2_PUBLIC_KEY}
-    RESULT_VARIABLE GPG_IMPORT_RESULT
-    OUTPUT_VARIABLE GPG_IMPORT_OUTPUT
-    ERROR_VARIABLE GPG_IMPORT_ERROR
-  )
-
-  if(NOT GPG_IMPORT_RESULT EQUAL 0)
-    message(FATAL_ERROR "Failed to import public key: ${GPG_IMPORT_ERROR}")
-  else()
-    message(STATUS "Public key imported successfully.")
-  endif()
-
-  # Verify the PGP signature
-  execute_process(
-    COMMAND gpg --verify ${CMAKE_BINARY_DIR}/libssh2.tar.gz.sig ${CMAKE_BINARY_DIR}/libssh2.tar.gz
-    RESULT_VARIABLE GPG_RESULT
-    OUTPUT_VARIABLE GPG_OUTPUT
-    ERROR_VARIABLE GPG_ERROR
-  )
-
-  if(NOT GPG_RESULT EQUAL 0)
-    message(FATAL_ERROR "PGP signature verification failed: ${GPG_ERROR}")
-  else()
-    message(STATUS "PGP signature verification succeeded.")
-  endif()
-
-  # Use the verified tarball
-  FetchContent_Declare(
-    libssh2
-    URL file://${CMAKE_BINARY_DIR}/libssh2.tar.gz
-    SOURCE_SUBDIR include
-    DOWNLOAD_EXTRACT_TIMESTAMP ON
-    PATCH_COMMAND ${LIBSSH2_PATCH_COMMAND}
-  )
-else()
-  message(FATAL_ERROR "Invalid value for LIBSSH2_SOURCE: ${LIBSSH2_SOURCE}")
-endif()
+FetchContent_Declare(
+  libssh2
+  GIT_REPOSITORY https://github.com/libssh2/libssh2.git
+  GIT_TAG ${LIBSSH2_COMMIT_HASH}
+  SOURCE_SUBDIR include
+  PATCH_COMMAND ${LIBSSH2_PATCH_COMMAND}
+)
 
 FetchContent_MakeAvailable(libssh2)
 FetchContent_GetProperties(libssh2)

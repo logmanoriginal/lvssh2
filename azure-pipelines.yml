@@ -88,7 +88,7 @@ stages:
             exit /b 1
           )
 
-          cmake -B build\$(architecture) -S . -G "Visual Studio 18 2026" -A $(architecture) -DLVSSH2_BUILD_EXTENSIONS=OFF -DLIBSSH2_SOURCE=GitHub -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_COMMIT_HASH=$(openssl.commit) -DLIBSSH2_ENABLE_DEBUG_LOGGING=$(debugLogging) -DPATCH_EXECUTABLE="C:\Program Files\Git\usr\bin\patch.exe"
+          cmake -B build\$(architecture) -S . -G "Visual Studio 18 2026" -A $(architecture) -DLVSSH2_BUILD_EXTENSIONS=OFF -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_COMMIT_HASH=$(openssl.commit) -DLIBSSH2_ENABLE_DEBUG_LOGGING=$(debugLogging) -DPATCH_EXECUTABLE="C:\Program Files\Git\usr\bin\patch.exe"
           if errorlevel 1 exit /b 1
           cmake --build build\$(architecture) --config $(config) --target libssh2
           if errorlevel 1 exit /b 1
@@ -142,7 +142,7 @@ stages:
       inputs:
         workingDirectory: '$(Build.SourcesDirectory)'
         script: |
-          cmake -B build\$(architecture) -S . -G "Visual Studio 18 2026" -A $(architecture) -DLIBSSH2_SOURCE=GitHub -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_COMMIT_HASH=$(openssl.commit) -DLVSSH2_ENABLE_UNSAFESEH_WIN32=ON
+          cmake -B build\$(architecture) -S . -G "Visual Studio 18 2026" -A $(architecture) -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_COMMIT_HASH=$(openssl.commit) -DLVSSH2_ENABLE_UNSAFESEH_WIN32=ON
           if errorlevel 1 exit /b 1
           cmake --build build\$(architecture) --config $(config) --target lvssh2_extensions
           if errorlevel 1 exit /b 1
@@ -179,7 +179,7 @@ stages:
               apt-get update
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential ca-certificates git libssl-dev patch python3-pip
               python3 -m pip install --no-cache-dir cmake==4.2.3
-              cmake -B build/linux -S . -DCMAKE_BUILD_TYPE=$(config) -DLVSSH2_BUILD_EXTENSIONS=OFF -DLIBSSH2_SOURCE=GitHub -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DLIBSSH2_ENABLE_DEBUG_LOGGING=$(debugLogging)
+              cmake -B build/linux -S . -DCMAKE_BUILD_TYPE=$(config) -DLVSSH2_BUILD_EXTENSIONS=OFF -DLIBSSH2_COMMIT_HASH=$(libssh2.commit) -DCRYPTO_BACKEND=OpenSSL -DLIBSSH2_ENABLE_DEBUG_LOGGING=$(debugLogging)
               cmake --build build/linux --target libssh2 --parallel
               test -f libssh2/libssh2_64.so
               cp libssh2/libssh2_64.so /artifacts/'
@@ -213,7 +213,7 @@ stages:
               apt-get update
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential ca-certificates git patch python3-pip
               python3 -m pip install --no-cache-dir cmake==4.2.3
-              cmake -B build/linux -S . -DCMAKE_BUILD_TYPE=$(config) -DLIBSSH2_SOURCE=GitHub -DLIBSSH2_COMMIT_HASH=$(libssh2.commit)
+              cmake -B build/linux -S . -DCMAKE_BUILD_TYPE=$(config) -DLIBSSH2_COMMIT_HASH=$(libssh2.commit)
               cmake --build build/linux --target lvssh2_extensions --parallel
               test -f libssh2/lvssh2_extensions_64.so
               cp libssh2/lvssh2_extensions_64.so /artifacts/'

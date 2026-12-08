@@ -31,24 +31,10 @@ The following Perl modules are required for OpenSSL builds:
 > [!IMPORTANT]
 > Close LabVIEW before building the libraries.
 
-You can either run the default build script or write custom build instructions.
-
-### Default Build Script
-
-The repository comes with a default build script, which is also used for regular release builds. It compiles both 32-bit and 64-bit libraries and defaults to `Release` + `OpenSSL` with specific release versions of OpenSSL and libssh2.
-
-```bash
-# Options:
-#   build.sh [Release|Debug] [OpenSSL|WinCNG]
-./build.sh
-```
+The build runs in two stages: configure & build. Find below a table of additional options. The libraries for releases are built by the pipeline (see `azure-pipelines.yml`).
 
 > [!IMPORTANT]
-> Both release and debug builds apply the ordered patches from `patches/libssh2` listed in `CMakeLists.txt`. Release builds use the verified libssh2 tarball; debug builds use the pinned GitHub commit. If the patch list or its contents change, use a fresh build directory when the cached source no longer matches the patches.
-
-### Custom Build Instructions
-
-Use this method if you require more control over the build process. It runs in two stages: configure & build. Find below a table of additional options.
+> All builds apply the ordered patches from `patches/libssh2` listed in `CMakeLists.txt`. If the patch list or its contents change, use a fresh build directory when the cached source no longer matches the patches.
 
 ```bash
 # Stage 1: Configure the build
@@ -64,15 +50,12 @@ cmake -B build -S . -G "Visual Studio 18 2026" -A Win32
 cmake --build build --config Release
 ```
 
-#### Custom Build Options
-These options provide additional customization of the build process. They can be set at the configuration stage (first stage), using the `-D` flag (e.g., `-DLIBSSH2_SOURCE=Tarball`).
+### Build Options
+These options provide additional customization of the build process. They can be set at the configuration stage (first stage), using the `-D` flag (e.g., `-DCRYPTO_BACKEND=WinCNG`).
 
 | Option | Description |
 | ------ | ----------- |
-| `LIBSSH2_SOURCE` | Source of the libssh2 library. Available options are: "GitHub" and "Tarball". Default is "GitHub". |
-| `LIBSSH2_COMMIT_HASH` | Requires `LIBSSH2_SOURCE=GitHub`.<br><br> Commit hash of the libssh2 repository. Also accepts branch names and tags. The use of commit hashes is **strongly recommended** to avoid pulling malicious code. |
-| `LIBSSH2_URL` | Requires `LIBSSH2_SOURCE=Tarball`.<br><br> URL of the libssh2 tarball. See https://libssh2.org/ |
-| `LIBSSH2_URL_SIG` | Requires `LIBSSH2_SOURCE=Tarball`.<br><br> URL of the libssh2 tarball signature. The public key used to verify the signature must be available on the system prior to building. |
+| `LIBSSH2_COMMIT_HASH` | Commit hash of the libssh2 repository. Also accepts branch names and tags. The use of commit hashes is **strongly recommended** to avoid pulling malicious code. |
 | `CRYPTO_BACKEND` | Crypto backend to use. Available options are: "OpenSSL" and "WinCNG". Default is "OpenSSL". |
 | `OPENSSL_COMMIT_HASH` | Requires `CRYPTO_BACKEND=OpenSSL`.<br><br> Commit hash of the OpenSSL repository. Also accepts branch names and tags. The use of commit hashes is **strongly recommended** to avoid pulling malicious code. |
 | `LVSSH2_BUILD_EXTENSIONS` | Build the LabVIEW extension library. Default is `ON`. Set to `OFF` to build libssh2 and its crypto backend without LabVIEW. |
