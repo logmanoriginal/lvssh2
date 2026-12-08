@@ -14,7 +14,7 @@ description: >
 
 ## Key files
 
-- `<repo_root>/CMakeLists.txt` - The main CMake configuration file that specifies the default versions of libssh2 and OpenSSL to use.
+- `<repo_root>/CMakeLists.txt` - The main CMake configuration file that pins the default commits of libssh2 and OpenSSL to build.
 - `<repo_root>/azure-pipelines.yml` - The Azure Pipelines configuration file that defines the CI/CD pipeline, including the versions of libssh2 and OpenSSL to use during the build process.
 - `<repo_root>/lvssh2.cdx.json` - The CycloneDX BOM file that lists the versions and dependencies of libssh2 and OpenSSL used in the project.
 
@@ -42,7 +42,7 @@ Use the commit hash of the tag named `libssh2-<version>` or `openssl-<version>` 
 
 ### 2. Update Key Files
 
-Check the current versions and tags of libssh2 and OpenSSL specified in the key files (`CMakeLists.txt` and `azure-pipelines.yml`).
+Check the current versions and commit hashes of libssh2 and OpenSSL in the key files. `azure-pipelines.yml` and `lvssh2.cdx.json` hold the versions, all three files hold the commit hashes.
 
 In `CMakeLists.txt`, update:
 - `LIBSSH2_COMMIT_HASH "<hash>"`
@@ -58,7 +58,14 @@ Compare the current versions with the user-provided versions.
 
 If the user-provided version is newer than the current version, update the corresponding key files to reflect the new version.
 
-Additionally, update the `lvssh2.cdx.json` file to reflect the new versions and commit hashes of libssh2 and OpenSSL. This includes updating the `version`, `purl`, `cpe`, `pedigree.commits.uid`, and `pedigree.commits.url` fields for both libraries.
+In `lvssh2.cdx.json`, update the `libssh2` and `openssl` components:
+- `version`
+- `purl`
+- `cpe`
+- `pedigree.commits.uid`
+- `pedigree.commits.url`
+
+Do not change the version of the `lvssh2` component. It is a placeholder (`0.0.0`) that the pipeline replaces.
 
 ### 3. Build
 
