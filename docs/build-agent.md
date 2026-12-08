@@ -9,6 +9,14 @@ Following software must be installed on the build agent:
     - `LabVIEW_64` to the LabVIEW 64-bit installation path (e.g., `C:\Program Files\National Instruments\LabVIEW 2017`)
     - `LabVIEW_64_PORT` to the LabVIEW 64-bit port number (e.g., `3364`)
   - The `VIPM API` and `JKI State Machine` VI packages must be installed manually.
+- LabVIEW 2017 SP1 (64-bit)
+  - The VI package targets LabVIEW 2017 and must be built with this version.
+  - Add the following environment variable:
+    - `LabVIEW_2017_64` to the LabVIEW 2017 64-bit installation path (e.g., `C:\Program Files\National Instruments\LabVIEW 2017`)
+  - Do not install the `lvssh2` VI package into this LabVIEW version. An installed copy can cross-link with the sources during the package build.
+- VIPM 2026 Q1 or later (for building the VI package)
+  - The `vipm` command must be available on the `PATH` of the account that runs the agent.
+  - VIPM must be activated for that account and must list LabVIEW 2017 (64-bit).
 - Strawberry Perl (for building OpenSSL)
 - NASM (for building OpenSSL)
 
