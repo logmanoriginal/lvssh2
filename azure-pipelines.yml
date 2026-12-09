@@ -7,11 +7,18 @@ pr:
   branches:
     include:
     - main
+  # A pull request that only changes these files does not need a validation build.
+  # List files by name: a pattern such as '*.txt' would also match CMakeLists.txt.
+  paths:
     exclude:
-    - docs/*
-    - images/*
-    - '*.md'
-    - '*.txt'
+    - .claude
+    - docs
+    - images
+    - README.md
+    - SECURITY.md
+    - Toolchain/README.md
+    - LICENSE.txt
+    - THIRD-PARTY-NOTICES.txt
 
 variables:
   lvssh2.version: '0.12.0'
